@@ -12,7 +12,7 @@ class AirQualityAttributes(BaseModel):
     no2: float
     so2: float
     co: float
-    aqs: int = 0
+    aqs: float = 0
 
 class PhysicalAttributes(BaseModel):
     size_score: float

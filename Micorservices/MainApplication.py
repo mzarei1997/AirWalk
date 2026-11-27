@@ -6,7 +6,7 @@ from Connector.ConnectorResponseModel import ConnectorResponseModel
 from Micorservices.Services.ScoringService import ScoringService
 
 from dataclasses import asdict
-from MQTT.MqttRequestModel import MQTTRequestModel
+from MQTT.MqttRequestModel import MQTTRequestModel, MobileResponseModel
 from MQTT.MqttManager import MQTTManager
 from Micorservices.ApplicationDataModel import ApplicationDataModel, LocationModel
 from Utilities.Utility import Utility
@@ -49,19 +49,7 @@ def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
     )
     print(f"[Location Published] at topic: {mqtt_config['location_protocol']['topic']}")
 
-def prepare_payload() -> BaseModel:
-    payload = ApplicationDataModel(
-        request_id= uuid.uuid4(),
-        location=LocationModel(
-            latitude=45.06622557930954,
-            longitude=7.659991392255953
-        ),
-        proximity=10  # Random proximity for demonstration
-    )
-    return payload
-
 def handle_mobile_location(data: dict) -> None:
-    # Validate mobile payload (automatically assigns a fresh request_id if mobile didn't send one)
     location_payload = ApplicationDataModel(**data)
     print(f"[Mobile Location Received] req_id={location_payload.request_id}")
 
@@ -95,6 +83,18 @@ def handle_connector_info(data: dict) -> None:
     if len(scoring_service_result[req_id]) == scored_data_model.identifier.total_parks:
         full_batch = scoring_service_result.pop(req_id)
         print(f"[Batch Complete] {len(full_batch)} parks for request {req_id}")
+        mobile_response: MobileResponseModel = MobileResponseModel(
+            request_id=str(req_id),
+            parks=full_batch
+        )
+        main_app_mqtt.publish(
+            MQTTRequestModel(
+                topic=mqtt_config["mobile_protocol"]["response_topic"],
+                payload=mobile_response
+            ),
+            qos=mqtt_config["qos"]
+        )
+        print(f"[Published to Mobile]")
     
 def route_incoming_message(topic: str, data: dict) -> None:
     """Routes incoming MQTT messages based on topic."""
@@ -118,7 +118,6 @@ if __name__ == "__main__":
     try:
         consumer(main_app_mqtt, mqtt_config) # Subscribe        
         while True:            
-            provider(main_app_mqtt, mqtt_config, prepare_payload()) # Publish
-            time.sleep(20)
+            time.sleep(1) # to keep the Python script alive while the background MQTT thread waits for incoming messages.
     except KeyboardInterrupt:
         main_app_mqtt.stop()
