@@ -21,6 +21,13 @@ class Utility:
             raise ValueError(f"Invalid QoS value: {incoming_qos}. Must be one of {valid_qos}.")
 
     @staticmethod
+    def check_score_weights(aqi_weight: float, pqs_weight: float):
+        if aqi_weight < 0 or pqs_weight < 0:
+            raise ValueError("Score weights must be non-negative.")
+        if aqi_weight + pqs_weight != 1.0:
+            raise ValueError("Score weights must sum to 1.0.")
+
+    @staticmethod
     def calculate_distance(firstLoc: LocationModel, secondLoc: LocationModel):
         R = 6_371_000  # Earth's radius in meters
 

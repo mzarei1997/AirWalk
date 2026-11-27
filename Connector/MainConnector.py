@@ -74,8 +74,8 @@ if __name__ == "__main__":
     try:
         consumer(main_connector_mqtt, mqtt_config) # Subscribe
         while True:
-            provider(main_connector_mqtt, mqtt_config, None)   # Publish            
-            time.sleep(0.1)
+            provider(main_connector_mqtt, mqtt_config, None)  # Publish            
+            time.sleep(1) # to free up the CPU and allow other threads to run
     except KeyboardInterrupt:
         main_connector_mqtt.stop()
 

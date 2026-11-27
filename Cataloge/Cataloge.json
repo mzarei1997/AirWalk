@@ -42,5 +42,23 @@
       "topic": "northbound/airwalk/turin/par/+/aqi",
       "client_id": "client_id_info"
     }
+  },
+  "attributes_factors": {
+    "ariel": {
+      "pm25": 0.35, 
+      "o3": 0.25, 
+      "no2": 0.20,
+      "pm10": 0.10, 
+      "co": 0.06, 
+      "so2": 0.04
+    },
+    "physical": {
+      "size_score": 0.30,
+      "route_score": 0.25,
+      "type_score": 0.20,
+      "surface_score": 0.15,
+      "compactness_score": 0.10,
+      "access_score": 1.0
+    }
   }
 }

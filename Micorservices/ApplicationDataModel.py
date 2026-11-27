@@ -1,3 +1,5 @@
+import uuid
+
 from pydantic import BaseModel
 
 class LocationModel(BaseModel):
@@ -5,7 +7,6 @@ class LocationModel(BaseModel):
     longitude: float
     
 class ApplicationDataModel(BaseModel):
+    request_id: uuid.UUID
     location: LocationModel
     proximity: int
-
-

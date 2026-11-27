@@ -17,7 +17,7 @@ from Micorservices.ApplicationDataModel import LocationModel, ApplicationDataMod
 
 from Utilities.Utility import Utility
 
-from Connector.ConnectorResponseModel import AirQualityAttributes, PhysicalAttributes, ConnectorDetailResponseModel, ConnectorResponseModel 
+from Connector.ConnectorResponseModel import AirQualityAttributes, ConnectorIdentifierModel, PhysicalAttributes, ConnectorDetailResponseModel, ConnectorResponseModel 
 
 class DeviceConnector:
 
@@ -85,15 +85,24 @@ class DeviceConnector:
                         user_location=user_info.location,
                         proximity=user_info.proximity,
                         info=ConnectorDetailResponseModel(
-                            park_location= LocationModel(latitude=polygon.properties.midpoint_lat, longitude=polygon.properties.midpoint_lon),
+                            park_location= LocationModel(
+                                reqsuest_id= user_info.request_id,
+                                latitude=polygon.properties.midpoint_lat,
+                                longitude=polygon.properties.midpoint_lon
+                            ),
                             park_id= polygon.id,
                             distance= distance,
                             airel_attributes= air_info,
                             physical_attribute= park_info
+                        ),
+                        identifier= ConnectorIdentifierModel(
+                            request_id= user_info.request_id,
+                            total_parks= 0
                         )
                     )
                 )
-        
+        for item in prepared_dateil:
+            item.identifier.total_parks = len(prepared_dateil)
         return prepared_dateil
 
     def handle_incoming_location(self, data: dict) -> None:

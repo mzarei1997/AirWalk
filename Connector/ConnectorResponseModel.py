@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from pydantic import BaseModel
 from Micorservices.ApplicationDataModel import LocationModel
+import uuid
 
 class AirQualityAttributes(BaseModel):
     pm25: float
@@ -11,6 +12,7 @@ class AirQualityAttributes(BaseModel):
     no2: float
     so2: float
     co: float
+    aqs: int = 0
 
 class PhysicalAttributes(BaseModel):
     size_score: float
@@ -19,10 +21,16 @@ class PhysicalAttributes(BaseModel):
     type_score: float
     compactness_score: float
     access_score: float
-    pqs: float
+    pqs: float = 0
+    
+class ConnectorIdentifierModel(BaseModel):
+    request_id: uuid.UUID
+    total_parks: int
     
 class ConnectorDetailResponseModel(BaseModel):
     park_location: LocationModel
+    order: int = 0
+    overall_score: float = 0
     park_id: str
     distance: float
     airel_attributes: AirQualityAttributes
@@ -32,5 +40,4 @@ class ConnectorResponseModel(BaseModel):
     user_location: LocationModel
     proximity: int
     info: ConnectorDetailResponseModel
-    
-
+    identifier: ConnectorIdentifierModel
