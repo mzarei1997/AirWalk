@@ -12,13 +12,33 @@ import random
 import json
 import time
 
+def consumer(mqtt: MQTTManager, mqtt_config: dict):
+    mqtt.subscribe(
+        model=MQTTRequestModel(
+            topic= mqtt_config["info_protocol"]["topic"],
+            payload=None
+        ),
+        qos=mqtt_config["qos"] 
+    )
+    print("[MQTT] Subscribed to info updates topic.")
+    
+def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
+    mqtt.publish(
+        MQTTRequestModel(
+            topic=mqtt_config["location_protocol"]["topic"], # to publish the location updates
+            payload=payload
+        ),
+        qos= mqtt_config["qos"]
+    )
+    print(f"[Location Published] {payload.location.latitude}, {payload.location.longitude}")
+
 def prepare_payload() -> BaseModel:
     payload = ApplicationDataModel(
         location=LocationModel(
             latitude=45.06622557930954,
             longitude=7.659991392255953
         ),
-        proximity=600
+        proximity=600  # Random proximity for demonstration
     )
     return payload
 
@@ -37,28 +57,12 @@ if __name__ == "__main__":
         callback= handle_incoming_info
     )
     main_app_mqtt.start()
-    
     try:
-        # Subscribe
-        main_app_mqtt.subscribe(
-            model=MQTTRequestModel(
-                topic= mqtt_config["info_protocol"]["topic"],
-                payload=None
-            ),
-            qos=mqtt_config["qos"]
-        )
-        print("[MQTT] Subscribed to info updates topic.")
+        consumer(main_app_mqtt, mqtt_config) # Subscribe        
         while True:
-            # Publishe
+            
             payload = prepare_payload()
-            main_app_mqtt.publish(
-                MQTTRequestModel(
-                    topic=mqtt_config["location_protocol"]["topic"], # to publish the location updates
-                    payload=payload
-                ),
-                qos= mqtt_config["qos"]
-            )
-            print(f"[Location Published] {payload.location.latitude}, {payload.location.longitude}")
+            provider(main_app_mqtt, mqtt_config, payload) # Publish
 
             time.sleep(20)
     except KeyboardInterrupt:
