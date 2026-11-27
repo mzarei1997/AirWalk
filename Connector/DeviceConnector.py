@@ -38,17 +38,8 @@ class DeviceConnector:
         self.last_parks_batch: list[ConnectorResponseModel] = None
         cataloge = Utility.read_json("/Users/mohammadreza/Documents/GitHub/AirWalk/Cataloge/Cataloge.json")
         self.config = cataloge["AQICN"]
-        self.create_mongo_repo()
         self.repo = self.create_mongo_repo()
         self.register_resources()
-
-    def get_last_batch(self) -> list[ConnectorResponseModel]:
-        if self.location_queue.empty():
-            return None
-        if self.last_parks_batch is not None:
-            return self.last_parks_batch
-        else:
-            return None
 
     def get_last_parks_batch(self, user_info: ApplicationDataModel) -> list[ConnectorResponseModel]:
         polygons = self.repo.read_turin_polygons()

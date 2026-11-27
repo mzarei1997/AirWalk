@@ -56,7 +56,7 @@ def prepare_payload() -> BaseModel:
             latitude=45.06622557930954,
             longitude=7.659991392255953
         ),
-        proximity=600  # Random proximity for demonstration
+        proximity=10  # Random proximity for demonstration
     )
     return payload
 
@@ -83,7 +83,7 @@ def handle_connector_info(data: dict) -> None:
         .pop() removes it from `batches` AND gives you the full list at once
 
     """
-    
+    #TODO: check edge case if the park number is 0
     print(f"[Info Received App Side]")
     data_model = ConnectorResponseModel(**data)
     req_id = data_model.identifier.request_id
