@@ -105,7 +105,7 @@ class DeviceConnector:
             item.identifier.total_parks = len(prepared_dateil)
         return prepared_dateil
 
-    def handle_incoming_location(self, data: dict) -> None:
+    def handle_incoming_location(self, topic: str, data: dict) -> None:
         data_model = ApplicationDataModel(**data)
         connectorResponse = self.get_last_parks_batch(data_model)
         self.last_parks_batch = connectorResponse

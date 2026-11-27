@@ -21,6 +21,7 @@ scoring_service_result: dict[str, list[ConnectorResponseModel]] = {}
 scoring_service: ScoringService
 
 def consumer(mqtt: MQTTManager, mqtt_config: dict):
+    # 1. Listen for incoming park info from Device Connector
     mqtt.subscribe(
         model=MQTTRequestModel(
             topic= mqtt_config["info_protocol"]["topic"],
@@ -28,8 +29,16 @@ def consumer(mqtt: MQTTManager, mqtt_config: dict):
         ),
         qos=mqtt_config["qos"] 
     )
-    print("[MQTT] Subscribed to info updates topic.")
-    
+    # 2. Listen for incoming user locations from Mobile App
+    mqtt.subscribe(
+        model=MQTTRequestModel(
+            topic=mqtt_config["mobile_protocol"]["location_topic"],
+            payload=None
+        ),
+        qos=mqtt_config["qos"]
+    )
+    print("[MQTT] Subscribed to mobile location updates and info updates.")
+
 def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
     mqtt.publish(
         MQTTRequestModel(
@@ -51,7 +60,21 @@ def prepare_payload() -> BaseModel:
     )
     return payload
 
-def handle_incoming_info(data: dict) -> None:
+def handle_mobile_location(data: dict) -> None:
+    # Validate mobile payload (automatically assigns a fresh request_id if mobile didn't send one)
+    location_payload = ApplicationDataModel(**data)
+    print(f"[Mobile Location Received] req_id={location_payload.request_id}")
+
+    # Forward immediately to Device Connector
+    main_app_mqtt.publish(
+        MQTTRequestModel(
+            topic=mqtt_config["location_protocol"]["topic"],
+            payload=location_payload
+        ),
+        qos=mqtt_config["qos"]
+    )
+
+def handle_connector_info(data: dict) -> None:
     """
     1. Create a list for this request_id if it's the first park arriving
     2. Add this park to its matching request list
@@ -73,7 +96,13 @@ def handle_incoming_info(data: dict) -> None:
         full_batch = scoring_service_result.pop(req_id)
         print(f"[Batch Complete] {len(full_batch)} parks for request {req_id}")
     
-    
+def route_incoming_message(topic: str, data: dict) -> None:
+    """Routes incoming MQTT messages based on topic."""
+    if topic == mqtt_config["mobile_protocol"]["location_topic"]:
+        handle_mobile_location(data)
+    else:
+        handle_connector_info(data)
+           
 if __name__ == "__main__":
     catalog = Utility.read_json("Cataloge/Cataloge.json")
     mqtt_config = catalog["northbound_mqtt"]
@@ -83,7 +112,7 @@ if __name__ == "__main__":
         client_id=mqtt_config["location_protocol"]["client_id"],
         broker=mqtt_config["broker"], 
         port=mqtt_config["port"], 
-        callback= handle_incoming_info
+        callback= route_incoming_message
     )
     main_app_mqtt.start()
     try:

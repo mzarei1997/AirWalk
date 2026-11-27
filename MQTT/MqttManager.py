@@ -1,4 +1,5 @@
 from typing import Callable, Optional, Type, TypeVar
+from unittest import result
 import paho.mqtt.client as mqtt
 from pydantic import BaseModel
 from MQTT.MqttRequestModel import MQTTRequestModel
@@ -47,7 +48,7 @@ class MQTTManager:
     def on_message(self, client, userdata, msg) -> json:
         result = json.loads(msg.payload.decode("utf-8"))
         if self.callback:
-            self.callback(result)
+            self.callback(msg.topic, result)
         return result
 
     def on_publish(self, client, userdata, mid, reason_code, properties) -> None:

@@ -39,8 +39,13 @@
       "client_id": "client_id_location"
     },
     "info_protocol": {
-      "topic": "northbound/airwalk/turin/par/+/aqi",
+      "topic": "northbound/airwalk/turin/park/+/aqi",
       "client_id": "client_id_info"
+    },
+    "mobile_protocol": {
+      "location_topic": "northbound/airwalk/turin/mobile/location",
+      "response_topic": "northbound/airwalk/turin/mobile/recommendations",
+      "client_id": "client_id_mobile"
     }
   },
   "attributes_factors": {

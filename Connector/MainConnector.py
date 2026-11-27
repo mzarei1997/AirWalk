@@ -29,9 +29,7 @@ def consumer(mqtt: MQTTManager, mqtt_config: dict):
     
 def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
     if not deviceConnector.location_queue.empty():
-                
-        result = deviceConnector.get_last_batch() ## check from the course 
-        deviceConnector.location_queue.get()  # Remove the processed item from the queue
+        result = deviceConnector.location_queue.get()  # Gets the exact batch for that request and pop it
         if result is not None:
             for item in result:
                 park_id = item.info.park_id
