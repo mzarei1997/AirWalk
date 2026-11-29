@@ -1,5 +1,8 @@
+import queue
 import sys
 from pathlib import Path
+
+from pyparsing import Empty
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from MQTT.MqttRequestModel import MQTTRequestModel 
 from MQTT.MqttManager import MQTTManager
@@ -10,7 +13,7 @@ import json
 import time
 import random
 from pydantic import BaseModel
-
+from Connector.ConnectorResponseModel import ConnectorResponseModel
 # 1. Subscribe to incoming locations
 # 2. Check if a new location arrived
 # TAKE the item out of the queue so it becomes empty again!
@@ -26,23 +29,7 @@ def consumer(mqtt: MQTTManager, mqtt_config: dict):
             qos=mqtt_config["qos"]
         )
     print("[MQTT] Subscribed to location updates topic.")
-    
-def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
-    if not deviceConnector.location_queue.empty():
-        result = deviceConnector.location_queue.get()  # Gets the exact batch for that request and pop it
-        if result is not None:
-            for item in result:
-                park_id = item.info.park_id
-                park_topic = mqtt_config["info_protocol"]["topic"].replace("+", park_id)
-                main_connector_mqtt.publish(
-                    MQTTRequestModel(
-                        topic=park_topic, # to publish the location updates
-                        payload=item
-                    ),
-                    qos= mqtt_config["qos"]
-                )
-                print(f"[Info Published] for park_id: {park_id} at topic: {park_topic}")    
-    
+        
 def create_device_connector() -> DeviceConnector:
     cataloge = Utility.read_json("Cataloge/Cataloge.json")
     cataloge_mqtt = cataloge["southbound_mqtt"]
@@ -54,11 +41,27 @@ def create_device_connector() -> DeviceConnector:
     )
     return dc
 
+def published_ready_batch(result: list[ConnectorResponseModel]) -> None:
+    if not result:
+        print("[No Parks Found] No parks within the specified proximity.")
+        return
+    for item in result:
+        park_id = item.info.park_id
+        park_topic = mqtt_config["info_protocol"]["topic"].replace("+", park_id)
+        main_connector_mqtt.publish(
+            MQTTRequestModel(
+                topic=park_topic,
+                payload=item
+            ),
+            qos=mqtt_config["qos"]
+        )
+        print(f"[Info Published]\n    for park_id: {park_id}\n    at topic: {park_topic}")
+
 if __name__ == "__main__":
     catalog = Utility.read_json("Cataloge/Cataloge.json")
     mqtt_config = catalog["northbound_mqtt"]
     deviceConnector = create_device_connector()
-    # deviceConnector.start()
+    deviceConnector.callback = published_ready_batch  # Hook up event callback
 
     main_connector_mqtt = MQTTManager(
         client_id=mqtt_config["info_protocol"]["client_id"],
@@ -72,8 +75,10 @@ if __name__ == "__main__":
     try:
         consumer(main_connector_mqtt, mqtt_config) # Subscribe
         while True:
-            provider(main_connector_mqtt, mqtt_config, None)  # Publish            
             time.sleep(1) # to free up the CPU and allow other threads to run
+            # Why This Is Much Cleaner
+# Purely event-driven: publish_parks_batch is never called when idle—only at the exact moment get_last_parks_batch() finishes.
+# No location_queue overhead: Eliminates the intermediate queue and queue.Empty checks completely, matching the exact callback pattern you already use in MainApplication.py.
     except KeyboardInterrupt:
         main_connector_mqtt.stop()
 

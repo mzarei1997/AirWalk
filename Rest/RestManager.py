@@ -16,6 +16,7 @@ class RestManager:
         self,
         model: RestRequestModel
     ) -> T:
+        print(f"[Call] on Url:\n    {model.baseUrl}/{model.endpoint.lstrip('/')}/{model.params}")
         response = self._session.get(
             f"{model.baseUrl}/{model.endpoint.lstrip('/')}/{model.params}",
             params=model.params or {},

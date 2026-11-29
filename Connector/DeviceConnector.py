@@ -27,12 +27,13 @@ class DeviceConnector:
         broker: str,
         port: int,
         api_timeout: float = 10.0,
+        callback=None,
     ):
         self.api = RestManager(timeout=api_timeout)
         self._mqtt = MQTTManager(client_id=client_id, broker=broker, port=port)
         self._bridges: List[PollingBridgeService] = []
         self._is_running = False
-
+        self.callback = callback
         # Queue and state for incoming MQTT updates
         self.location_queue: Queue = Queue()
         self.last_parks_batch: list[ConnectorResponseModel] = None
@@ -94,13 +95,15 @@ class DeviceConnector:
                 )
         for item in prepared_dateil:
             item.identifier.total_parks = len(prepared_dateil)
+        print(f"[Parks Batch Prepared]\n    for request_id: {user_info.request_id}\n    with {len(prepared_dateil)} parks")
         return prepared_dateil
 
     def handle_incoming_location(self, topic: str, data: dict) -> None:
         data_model = ApplicationDataModel(**data)
-        connectorResponse = self.get_last_parks_batch(data_model)
-        self.last_parks_batch = connectorResponse
-        self.location_queue.put(connectorResponse)
+        print(f"[Location Received at Connector]\n    at topic: {topic}\n    for request_id: {data_model.request_id}\n")
+        connector_response = self.get_last_parks_batch(data_model)
+        if self.callback:
+            self.callback(connector_response)
 
     def fetch_aqi_data(self, lat, lon) -> Optional[AqicnResponseModel]:
         requestModel = RestRequestModel(
@@ -111,7 +114,6 @@ class DeviceConnector:
             params= f"geo:{lat};{lon}/?token={self.config['params']['token']}",
         )
         result = self.api.get(requestModel)
-        print(f"[AQI Data Fetched]")
         return result
 
     def register_resources(self) :

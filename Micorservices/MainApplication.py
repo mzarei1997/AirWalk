@@ -37,7 +37,7 @@ def consumer(mqtt: MQTTManager, mqtt_config: dict):
         ),
         qos=mqtt_config["qos"]
     )
-    print("[MQTT] Subscribed to mobile location updates and info updates.")
+    print(f"[MQTT] Subscribed to\n    mobile on {mqtt_config['mobile_protocol']['location_topic']}\n    connector on {mqtt_config['info_protocol']['topic']}.")
 
 def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
     mqtt.publish(
@@ -47,11 +47,11 @@ def provider(mqtt: MQTTManager, mqtt_config: dict, payload: BaseModel):
         ),
         qos= mqtt_config["qos"]
     )
-    print(f"[Location Published] at topic: {mqtt_config['location_protocol']['topic']}")
+    print(f"[Location Published]\n at topic: {mqtt_config['location_protocol']['topic']}\n for request_id: {payload.request_id}")
 
 def handle_mobile_location(data: dict) -> None:
     location_payload = ApplicationDataModel(**data)
-    print(f"[Mobile Location Received] req_id={location_payload.request_id}")
+    print(f"[Mobile Location Received]\n    req_id={location_payload.request_id}")
 
     # Forward immediately to Device Connector
     main_app_mqtt.publish(
@@ -61,6 +61,7 @@ def handle_mobile_location(data: dict) -> None:
         ),
         qos=mqtt_config["qos"]
     )
+    print(f"[Location Forwarded to Device Connector]\n    req_id={location_payload.request_id}\n    at topic: {mqtt_config['location_protocol']['topic']}\n")
 
 def handle_connector_info(data: dict) -> None:
     """
@@ -72,7 +73,6 @@ def handle_connector_info(data: dict) -> None:
 
     """
     #TODO: check edge case if the park number is 0
-    print(f"[Info Received App Side]")
     data_model = ConnectorResponseModel(**data)
     req_id = data_model.identifier.request_id
     if req_id not in scoring_service_result:
@@ -82,7 +82,7 @@ def handle_connector_info(data: dict) -> None:
         scoring_service_result[req_id].append(scored_data_model)
     if len(scoring_service_result[req_id]) == scored_data_model.identifier.total_parks:
         full_batch = scoring_service_result.pop(req_id)
-        print(f"[Batch Complete] {len(full_batch)} parks for request {req_id}")
+        print(f"[Batch Complete]\n    {len(full_batch)} parks\n    for request {req_id}")
         mobile_response: MobileResponseModel = MobileResponseModel(
             request_id=str(req_id),
             parks=full_batch
@@ -94,7 +94,7 @@ def handle_connector_info(data: dict) -> None:
             ),
             qos=mqtt_config["qos"]
         )
-        print(f"[Published to Mobile]")
+        print(f"[Published to Mobile]\n    for request_id: {req_id}\n")
     
 def route_incoming_message(topic: str, data: dict) -> None:
     """Routes incoming MQTT messages based on topic."""

@@ -36,6 +36,10 @@ class MQTTManager:
     def subscribe(self, model: MQTTRequestModel, qos: int = 0) -> None:
         self.topics.add(model.topic)
         self.client.subscribe(model.topic, qos=qos)
+        
+        # self.topics.add(model.topic)
+        # if self.client.is_connected():
+        #     self.client.subscribe(model.topic, qos=qos)
 
     def unsubscribe(self, model: MQTTRequestModel):
         self.topics.discard(model.topic)
@@ -43,7 +47,7 @@ class MQTTManager:
 
     def on_connect(self, client, userdata, flags, reason_code, properties) -> None:
         for topic in list(self.topics):
-            self.client.subscribe(topic=topic)
+            self.client.subscribe(topic=topic, qos=1)
 
     def on_message(self, client, userdata, msg) -> json:
         result = json.loads(msg.payload.decode("utf-8"))
