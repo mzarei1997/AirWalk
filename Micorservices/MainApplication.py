@@ -82,10 +82,11 @@ def handle_connector_info(data: dict) -> None:
         scoring_service_result[req_id].append(scored_data_model)
     if len(scoring_service_result[req_id]) == scored_data_model.identifier.total_parks:
         full_batch = scoring_service_result.pop(req_id)
-        print(f"[Batch Complete]\n    {len(full_batch)} parks\n    for request {req_id}")
+        sorted_batch =scoring_service.sort_by_score(full_batch)
+        print(f"[Batch Complete]\n    {len(sorted_batch)} parks\n    for request {req_id}")
         mobile_response: MobileResponseModel = MobileResponseModel(
             request_id=str(req_id),
-            parks=full_batch
+            parks=sorted_batch
         )
         main_app_mqtt.publish(
             MQTTRequestModel(

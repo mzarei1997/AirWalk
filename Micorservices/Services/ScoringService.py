@@ -50,5 +50,16 @@ class ScoringService:
         connector_response.info.physical_attribute.pqs = pqs
         # TODO: add ordering logic here
         return connector_response
-
+    
+    def sort_by_score(self, array: list[ConnectorResponseModel]) -> list[ConnectorResponseModel]:
+        sorted_connectors = sorted(
+            array,
+            key=lambda item: item.info.overall_score,
+            reverse=True
+        )
+            
+        for index, connector in enumerate(sorted_connectors, start=1):
+            connector.info.order = index
+                
+        return sorted_connectors
 
